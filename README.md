@@ -1,36 +1,110 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Travel Agent Marketplace
 
-## Getting Started
+B2B travel marketplace for travel agents — source supplier inventory, manage bookings, and run your agency from one platform.
 
-First, run the development server:
+## Stack
 
-```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+- **Next.js 16** (App Router)
+- **TypeScript**
+- **Tailwind CSS v4**
+- **shadcn/ui**
+- **Supabase** (authentication and database)
+
+## Project structure
+
+```
+travel-agent-marketplace/
+├── app/
+│   ├── (marketing)/          # Public pages: home, pricing, suppliers
+│   ├── (auth)/               # Login, register, OAuth callback
+│   ├── (dashboard)/          # Authenticated agent workspace
+│   └── api/                  # Route handlers
+├── components/
+│   ├── ui/                   # shadcn/ui primitives
+│   ├── layout/               # Headers, sidebars, footers
+│   ├── auth/                 # Auth forms
+│   ├── marketplace/          # Domain-specific UI
+│   ├── shared/               # Reusable cross-cutting components
+│   └── providers/            # Theme and app context
+├── config/                   # Site metadata and navigation
+├── features/                 # Feature modules (domain logic)
+├── hooks/                    # Client hooks
+├── lib/
+│   ├── supabase/             # Browser and server clients
+│   └── validations/          # Zod schemas
+├── services/                 # Data access and integrations
+├── supabase/
+│   ├── migrations/           # SQL migrations
+│   └── config.toml           # Local Supabase config
+└── types/                    # Shared TypeScript types
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Getting started
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+```bash
+cd travel-agent-marketplace
+cp .env.local.example .env.local
+# Add your Supabase URL and anon key
+npm install
+npm run dev
+```
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+Open [http://localhost:3000](http://localhost:3000).
 
-## Learn More
+## Supabase setup
 
-To learn more about Next.js, take a look at the following resources:
+1. Create a project at [supabase.com](https://supabase.com).
+2. Copy `NEXT_PUBLIC_SUPABASE_URL` and `NEXT_PUBLIC_SUPABASE_ANON_KEY` into `.env.local`.
+3. Set `NEXT_PUBLIC_SITE_URL=http://localhost:3000` in `.env.local`.
+4. In Supabase **Authentication → URL configuration**, set:
+   - Site URL: `http://localhost:3000`
+   - Redirect URLs: `http://localhost:3000/callback`
+5. Apply migrations with the Supabase CLI: `supabase db push`.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Authentication
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+- **Login:** `/login` — email/password via Supabase Auth
+- **Signup:** `/register` — choose **agent** or **supplier**; agents also create an agency
+- **Logout:** user menu in the dashboard header
+- **Protected routes:** `/dashboard/*` requires a session (enforced in `proxy.ts` and the dashboard layout)
 
-## Deploy on Vercel
+### User roles
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+Roles are stored in `public.profiles.role`:
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+| Role       | How assigned                                      |
+| ---------- | ------------------------------------------------- |
+| `agent`    | Default signup type; creates agency + profile     |
+| `supplier` | Selected at signup; profile only (no agency)      |
+| `admin`    | Assign manually in Supabase (not public signup)   |
+
+To promote a user to admin:
+
+```sql
+update public.profiles set role = 'admin' where email = 'you@example.com';
+```
+
+## Scripts
+
+| Command         | Description              |
+| --------------- | ------------------------ |
+| `npm run dev`   | Start development server |
+| `npm run build` | Production build         |
+| `npm run start` | Start production server  |
+| `npm run lint`  | Run ESLint               |
+
+## Routes
+
+| Path                     | Description          |
+| ------------------------ | -------------------- |
+| `/`                      | Marketing homepage   |
+| `/pricing`               | Pricing              |
+| `/suppliers`             | Supplier landing     |
+| `/login`                 | Sign in              |
+| `/register`              | Create agency account|
+| `/dashboard`             | Agent overview       |
+| `/dashboard/marketplace` | Browse inventory     |
+| `/dashboard/products`    | Agency catalog       |
+| `/dashboard/bookings`    | Reservations         |
+| `/dashboard/clients`     | Client CRM           |
+| `/dashboard/settings`    | Agency settings      |
